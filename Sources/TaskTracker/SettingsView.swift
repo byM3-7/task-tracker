@@ -1,0 +1,197 @@
+import AppKit
+import SwiftUI
+import TaskTrackerCore
+import UniformTypeIdentifiers
+
+struct SettingsView: View {
+    var body: some View {
+        TabView {
+            AccountSettings().tabItem { Label("Akun", systemImage: "person.crop.circle") }
+            SourcesSettings().tabItem { Label("Sheet & Output", systemImage: "tablecells") }
+            GeneralSettings().tabItem { Label("Umum", systemImage: "gearshape") }
+        }
+        .frame(width: 560, height: 460)
+    }
+}
+
+struct AccountSettings: View {
+    @Environment(TaskStore.self) private var store
+    @StateObject private var importing = Local(false)
+
+    var body: some View {
+        Form {
+            Section("Google") {
+                LabeledContent("Status") {
+                    HStack(spacing: 6) {
+                        Circle().fill(store.isConnected ? .green : .gray).frame(width: 8, height: 8)
+                        Text(store.isConnected ? "Tersambung" : "Belum terhubung")
+                    }
+                }
+                LabeledContent("OAuth client") {
+                    Text(store.hasClient ? "Tersimpan di Keychain" : "Belum ada")
+                }
+                HStack {
+                    Button("Impor OAuth JSON…") { importing.value = true }
+                    Button(store.isConnected ? "Hubungkan ulang" : "Hubungkan") {
+                        Task { await store.connect() }
+                    }
+                    .disabled(!store.hasClient || store.isSigningIn)
+                    if store.isSigningIn { ProgressView().controlSize(.small) }
+                    Spacer()
+                    if store.isConnected {
+                        Button("Putuskan", role: .destructive) { Task { await store.disconnect() } }
+                    }
+                }
+            }
+            Section {
+                Text("Buat OAuth client tipe **Desktop app** di Google Cloud Console, aktifkan Google Sheets API dan Google Drive API, lalu unduh JSON-nya dan impor di sini. Isinya disimpan di macOS Keychain, bukan di folder proyek. Setelah impor, file JSON boleh dihapus.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            ErrorBanner()
+        }
+        .formStyle(.grouped)
+        .fileImporter(isPresented: $importing.value, allowedContentTypes: [.json]) { result in
+            if case .success(let url) = result { Task { await store.importClient(from: url) } }
+        }
+    }
+}
+
+@MainActor
+final class SourcesModel: ObservableObject {
+    @Published var newLink = ""
+    @Published var loading = false
+    @Published var draft: SheetSource?
+    @Published var availableTabs: [String] = []
+    @Published var error: String?
+}
+
+struct SourcesSettings: View {
+    @Environment(TaskStore.self) private var store
+    @StateObject private var model = SourcesModel()
+
+    var body: some View {
+        Form {
+            Section("Sheet terdaftar") {
+                if store.config.sources.isEmpty {
+                    Text("Belum ada.").foregroundStyle(.secondary)
+                }
+                ForEach(store.config.sources) { source in
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text(source.name).fontWeight(.medium)
+                            Text(source.tabs.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
+                            Text(source.outputParentFolderId.map { "Output: \($0)" } ?? "Folder output belum diatur")
+                                .font(.caption2).foregroundStyle(.tertiary)
+                        }
+                        Spacer()
+                        Button("Ubah") { Task { await edit(source) } }
+                        Button(role: .destructive) { store.removeSource(source) } label: { Image(systemName: "trash") }
+                            .buttonStyle(.borderless)
+                    }
+                }
+            }
+
+            Section("Tambah Sheet") {
+                HStack {
+                    TextField("Link Google Sheet", text: $model.newLink)
+                    Button("Ambil tab") { Task { await load(model.newLink, existing: nil) } }
+                        .disabled(model.newLink.isEmpty || model.loading || !store.isConnected)
+                    if model.loading { ProgressView().controlSize(.small) }
+                }
+                if !store.isConnected {
+                    Text("Hubungkan akun Google dulu.").font(.caption).foregroundStyle(.secondary)
+                }
+                if let err = model.error { Text(err).font(.caption).foregroundStyle(.red) }
+            }
+
+            if let binding = Binding($model.draft) {
+                Section("Atur: \(binding.wrappedValue.name)") {
+                    TextField("Nama", text: binding.name)
+                    TextField("Folder output Drive (link atau ID)", text: Binding(
+                        get: { binding.wrappedValue.outputParentFolderId ?? "" },
+                        set: { binding.wrappedValue.outputParentFolderId = Fmt.driveFolderId(from: $0) ?? ($0.isEmpty ? nil : $0) }
+                    ))
+                    Text("Ganti folder ini kalau week batch berganti.").font(.caption).foregroundStyle(.secondary)
+                    ScrollView {
+                        VStack(alignment: .leading) {
+                            ForEach(model.availableTabs, id: \.self) { tab in
+                                Toggle(tab, isOn: Binding(
+                                    get: { binding.wrappedValue.tabs.contains(tab) },
+                                    set: { on in
+                                        if on { binding.wrappedValue.tabs.append(tab) } else { binding.wrappedValue.tabs.removeAll { $0 == tab } }
+                                    }
+                                ))
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(height: 140)
+                    HStack {
+                        Button("Batal") { model.draft = nil }
+                        Spacer()
+                        Button("Simpan") {
+                            if let d = model.draft { store.upsertSource(d) }
+                            model.draft = nil
+                            model.newLink = ""
+                        }
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(binding.wrappedValue.tabs.isEmpty)
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func edit(_ source: SheetSource) async {
+        await load(source.spreadsheetId, existing: source)
+    }
+
+    private func load(_ input: String, existing: SheetSource?) async {
+        model.loading = true
+        model.error = nil
+        defer { model.loading = false }
+        do {
+            let (id, info) = try await store.fetchSpreadsheet(input)
+            model.availableTabs = info.tabs
+            model.draft = existing ?? store.config.sources.first { $0.spreadsheetId == id }
+                ?? SheetSource(spreadsheetId: id, name: info.title, tabs: [])
+        } catch {
+            model.error = error.localizedDescription
+        }
+    }
+}
+
+struct GeneralSettings: View {
+    @Environment(TaskStore.self) private var store
+    @StateObject private var choosingLog = Local(false)
+
+    var body: some View {
+        @Bindable var store = store
+        Form {
+            Section("Tugas") {
+                TextField("Nama editor di kolom Editor", text: $store.config.editorName)
+                Stepper("Refresh tiap \(store.config.refreshMinutes) menit", value: $store.config.refreshMinutes, in: 1...60)
+            }
+            Section("Log Obsidian") {
+                TextField("Path file log", text: $store.config.obsidianLogPath)
+                HStack {
+                    Button("Pilih file…") { choosingLog.value = true }
+                    Spacer()
+                    let exists = FileManager.default.fileExists(atPath: ObsidianLog.expand(store.config.obsidianLogPath).deletingLastPathComponent().path)
+                    Text(exists ? "Folder ditemukan" : "Folder belum ada di Mac ini")
+                        .font(.caption).foregroundStyle(exists ? .green : .orange)
+                }
+                Text("Tugas yang selesai (Approved) dicatat ke tabel: Nama Tugas, Waktu Pengerjaan, Link, Editorial Plan.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Widget") {
+                Toggle("Widget selalu di atas jendela lain", isOn: $store.config.widgetOnTop)
+            }
+        }
+        .formStyle(.grouped)
+        .fileImporter(isPresented: $choosingLog.value, allowedContentTypes: [UTType(filenameExtension: "md") ?? .plainText, .plainText]) { result in
+            if case .success(let url) = result { store.config.obsidianLogPath = url.path }
+        }
+    }
+}
