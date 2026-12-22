@@ -18,6 +18,7 @@ echo "Built: $APP"
 
 if [[ "${1:-}" == "--install" ]]; then
   pkill -x TaskTracker 2>/dev/null || true
+  for _ in {1..20}; do pgrep -x TaskTracker >/dev/null || break; sleep 0.2; done
   rm -rf "/Applications/Task Tracker.app"
   cp -R "$APP" "/Applications/Task Tracker.app"
   echo "Installed: /Applications/Task Tracker.app"
