@@ -34,6 +34,7 @@ public struct SheetSource: Codable, Sendable, Identifiable, Hashable {
 public struct AppConfig: Codable, Sendable, Equatable {
     public var editorName: String = ""
     public var sources: [SheetSource] = []
+    /// Empty means finished tasks are not logged.
     public var obsidianLogPath: String = ""
     public var refreshMinutes: Int = 5
     public var widgetOnTop: Bool = false

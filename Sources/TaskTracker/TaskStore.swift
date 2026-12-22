@@ -48,7 +48,8 @@ final class TaskStore {
     var focusedTask: SheetTask? { tasks.first { $0.key == focusedTaskKey } ?? activeTasks.first }
 
     /// Setup is done once an account is connected and at least one sheet is chosen.
-    var needsSetup: Bool { tasks.isEmpty && (!isConnected || config.sources.isEmpty) }
+    var needsSetup: Bool { tasks.isEmpty && (!isConnected || config.sources.isEmpty || !hasEditorName) }
+    var hasEditorName: Bool { !config.editorName.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var countTitle: String { activeTasks.isEmpty ? "Task Tracker" : "\(activeTasks.count) tugas aktif" }
 
@@ -185,6 +186,7 @@ final class TaskStore {
     }
 
     private func logToObsidian(_ task: SheetTask) {
+        guard !config.obsidianLogPath.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         let s = state(task)
         let entry = ObsidianLog.Entry(
             key: task.key,

@@ -262,8 +262,11 @@ struct SetupGuide: View {
                 Button(store.isSigningIn ? "Menunggu login…" : "Hubungkan") { Task { await store.connect() } }
                     .disabled(store.isSigningIn)
             }
-            step(3, "Pilih Sheet dan tab", "Tugas \(store.config.editorName) diambil dari sini.",
-                 done: !store.config.sources.isEmpty, ready: store.isConnected) {
+            step(3, "Isi nama kamu", "Persis seperti di kolom Editor pada Sheet.", done: store.hasEditorName, ready: store.isConnected) {
+                Button("Isi nama") { SettingsOpener.open(openSettings, tab: .general) }
+            }
+            step(4, "Pilih Sheet", "Tugas kamu diambil dari sini.",
+                 done: !store.config.sources.isEmpty, ready: store.isConnected && store.hasEditorName) {
                 Button("Pilih Sheet") { SettingsOpener.open(openSettings, tab: .sources) }
             }
         }

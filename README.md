@@ -10,7 +10,7 @@ Repo ini hanya berisi aplikasinya. Akun Google, Sheet, folder, dan tugas diatur 
 - **Timeline tugas** di panel utama, menu bar, dan widget: tiap tugas jadi clip dari tanggal due sampai upload, dengan hari ini sebagai playhead. Klik clip untuk membuka detailnya.
 - **Panel utama** yang bisa diperkecil: satu tugas tampil lengkap, sisanya daftar ringkas. Plus **widget desktop** (jendela kecil, bisa digeser dari mana saja dan diset selalu di atas).
 - **Deadline relatif**: `Telat 2 hari` (merah), `Hari ini`, `Besok`, atau tanggalnya. Jumlah yang telat dan jatuh tempo hari ini tampil di bagian atas.
-- **Panduan setup** tiga langkah muncul sampai akun Google dan Sheet siap.
+- **Panduan setup** empat langkah muncul sampai akun Google, nama editor, dan Sheet siap.
 - Semua tab tugas di satu Google Sheet dibaca otomatis, termasuk tab baru. Yang dibaca: tab tampil yang punya kolom Content Title, Editor, Status Visual, dan Content Progress. Bisa juga dipilih manual. Tugas difilter berdasarkan kolom **Editor** (isi nama kamu di Pengaturan → Umum).
 - Kolom yang dikenali dari header: `Content Title`, `Link EP` (hyperlink), `VG`, `Shoot`, `Editor`, `Status Visual`, `CONTENT PROGRESS`, `DUE Date`, `UPLOAD Date`, `Platform`, `Format`.
 - Fase: **Revisi Video**, **WIP Video**, **Belum mulai**, **Belum shoot** (VG terisi nama tapi Shoot belum Done), **Approved** (`Visual Approved`, atau progress `OUTPUT DONE` / `UPLOADED` / `APPROVED`).
@@ -19,7 +19,7 @@ Repo ini hanya berisi aplikasinya. Akun Google, Sheet, folder, dan tugas diatur 
 - Saat Revisi Video: **Draft N** dengan tombol **+** (hitungan lokal, tidak ditulis ke Sheet).
 - **Ikon Google Drive** di samping timer: abu-abu dengan **+** kalau belum ada folder output (klik → tempel link atau buat folder otomatis), berwarna kalau sudah ada (klik → buka folder). Saat Start, folder dibuat otomatis kalau folder induk untuk Sheet itu sudah diatur. Folder dengan nama sama dipakai ulang, tidak diduplikasi. App mengingat ID foldernya, jadi folder yang dipindah di Drive tetap terbuka dari tugas yang sama.
 - **Komentar Drive per draft**: membaca komentar semua file di folder output (dan satu level subfolder). Nomor draft diambil dari nama file (`Draft 2`, `v3`, `REV-4`, `D5`), lengkap dengan nama pengomentar dan waktunya.
-- **Log Obsidian**: tugas yang selesai ditambahkan ke tabel `| Nama Tugas | Waktu Pengerjaan | Link | Editorial Plan |` di file log yang diatur di Pengaturan → Umum. Tiap tugas hanya dicatat sekali.
+- **Log Obsidian**: tugas yang selesai ditambahkan ke tabel `| Nama Tugas | Waktu Pengerjaan | Link | Editorial Plan |` di file log yang diatur di Pengaturan → Umum. Kosongkan kalau tidak dipakai. Tiap tugas hanya dicatat sekali.
 - Judul tugas bisa dipilih dan disalin (atau menu **⋯** → Salin judul).
 
 ## Setup Google (sekali per Mac)
@@ -28,6 +28,8 @@ Repo ini hanya berisi aplikasinya. Akun Google, Sheet, folder, dan tugas diatur 
 2. Buat **OAuth client ID** dengan tipe **Desktop app**, lalu unduh JSON-nya.
 3. Buka Task Tracker → Pengaturan → Akun → **Impor OAuth JSON…** → **Hubungkan**. Login di browser.
 4. Hapus file JSON yang tadi diunduh. Isinya sudah tersimpan di macOS Keychain.
+
+Pengaturan → Umum: isi nama kamu persis seperti di kolom Editor.
 
 Pengaturan → Sheet & Output: tempel link Google Sheet → **Lanjut** → **Simpan**. Link folder Drive induk untuk output opsional dan bisa diisi nanti.
 
@@ -67,7 +69,7 @@ Script ini:
 Sources/TaskTrackerCore/   logika: parsing Sheet, OAuth, API Sheets/Drive, log Obsidian, Keychain
 Sources/TaskTracker/       UI SwiftUI: menu bar, panel utama, widget, pengaturan
 Sources/TaskTrackerChecks/ smoke checks
-Resources/Info.plist       versi app (2.3.0, build 11)
+Resources/Info.plist       versi app (2.3.1, build 12)
 ```
 
 ## Batasan

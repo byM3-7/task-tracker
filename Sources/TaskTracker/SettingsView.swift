@@ -201,10 +201,12 @@ struct GeneralSettings: View {
                     Button("Pilih file…") { choosingLog.value = true }
                     Spacer()
                     let exists = FileManager.default.fileExists(atPath: ObsidianLog.expand(store.config.obsidianLogPath).deletingLastPathComponent().path)
-                    Text(exists ? "Folder ditemukan" : "Folder belum ada di Mac ini")
-                        .font(.caption).foregroundStyle(exists ? .green : .orange)
+                    if !store.config.obsidianLogPath.isEmpty {
+                        Text(exists ? "Folder ditemukan" : "Folder belum ada di Mac ini")
+                            .font(.caption).foregroundStyle(exists ? .green : .orange)
+                    }
                 }
-                Text("Tugas yang selesai (Approved) dicatat ke tabel: Nama Tugas, Waktu Pengerjaan, Link, Editorial Plan.")
+                Text("Tugas yang selesai (Approved) dicatat ke tabel: Nama Tugas, Waktu Pengerjaan, Link, Editorial Plan. Kosongkan kalau tidak dipakai.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Widget") {

@@ -107,6 +107,8 @@ check(v.count == 64 && PKCE.challenge(for: v).count == 43, "pkce lengths")
 // Config decoding tolerates missing keys
 let cfg = try? JSONDecoder().decode(AppConfig.self, from: Data(#"{"editorName":"Editor A"}"#.utf8))
 check(cfg?.refreshMinutes == 5, "config defaults")
+check(cfg?.editorName == "Editor A", "saved editor name kept")
+check(AppConfig().editorName.isEmpty && AppConfig().obsidianLogPath.isEmpty && AppConfig().sources.isEmpty, "a new install carries no personal data")
 let oldSource = try? JSONDecoder().decode(SheetSource.self, from: Data(#"{"spreadsheetId":"S","name":"N","tabs":["A"]}"#.utf8))
 check(oldSource?.allTabs == false && oldSource?.tabs == ["A"], "older sources keep their chosen tabs")
 
