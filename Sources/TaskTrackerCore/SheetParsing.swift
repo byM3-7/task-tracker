@@ -24,6 +24,8 @@ public struct ColumnMap: Sendable, Equatable {
     public var format: Int?
 
     public var isUsable: Bool { title != nil && editor != nil }
+    /// The full task layout. Logs, calendars and older layouts lack at least one of these.
+    public var isTaskList: Bool { isUsable && statusVisual != nil && progress != nil }
 
     static func normalize(_ s: String) -> String {
         s.lowercased()
@@ -67,6 +69,11 @@ public enum SheetParser {
         let shot = shoot.lowercased().contains("done")
         if vgFilled && !shot { return .notShot }
         return .todo
+    }
+
+    /// True when one of the first rows is a task list header.
+    public static func isTaskList(_ rows: [[SheetCell]]) -> Bool {
+        rows.prefix(5).contains { ColumnMap.from(header: $0.map(\.text)).isTaskList }
     }
 
     public static func editorMatches(_ cell: String, editor: String) -> Bool {

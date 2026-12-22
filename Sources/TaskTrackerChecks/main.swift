@@ -41,6 +41,14 @@ check(tasks.first { $0.title == "UPLOADED" }?.phase == .approved, "progress UPLO
 check(Set(tasks.map(\.key)).count == tasks.count, "unique keys for duplicate titles")
 check(SheetParser.sorted(tasks).first?.phase == .revision, "revision sorted first")
 
+// Automatic tab selection, using real headers of tabs that must and must not be read
+func cells(_ h: [String]) -> [[SheetCell]] { [h.map { SheetCell($0) }] }
+check(SheetParser.isTaskList(rows), "current layout is a task list")
+check(!SheetParser.isTaskList(cells(["Waktu", "Tab", "Baris", "Judul", "Field", "Dari", "Ke"])), "LOG tab skipped")
+check(!SheetParser.isTaskList(cells(["No", "Content", "Due Date", "Format", "Link", "GD", "Editor", "Status"])), "old monthly layout skipped")
+check(!SheetParser.isTaskList(cells(["No.", "Date", "Content Title", "Approval Visual Internal", "CONTENT PROGRESS"])), "ARTICLE tab skipped")
+check(!SheetParser.isTaskList([]), "empty tab skipped")
+
 // Formatting
 check(Fmt.duration(21 * 3600 + 11 * 60 + 30) == "21j 11m", "duration hours")
 check(Fmt.duration(59) == "0m", "duration < 1 min")
@@ -99,6 +107,8 @@ check(v.count == 64 && PKCE.challenge(for: v).count == 43, "pkce lengths")
 // Config decoding tolerates missing keys
 let cfg = try? JSONDecoder().decode(AppConfig.self, from: Data(#"{"editorName":"Editor A"}"#.utf8))
 check(cfg?.refreshMinutes == 5, "config defaults")
+let oldSource = try? JSONDecoder().decode(SheetSource.self, from: Data(#"{"spreadsheetId":"S","name":"N","tabs":["A"]}"#.utf8))
+check(oldSource?.allTabs == false && oldSource?.tabs == ["A"], "older sources keep their chosen tabs")
 
 print("\(passed) passed, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

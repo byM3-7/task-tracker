@@ -86,7 +86,7 @@ struct SourcesSettings: View {
                     HStack {
                         VStack(alignment: .leading) {
                             Text(source.name).fontWeight(.medium)
-                            Text(source.tabs.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
+                            Text(source.allTabs ? "Semua tab tugas" : source.tabs.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
                             Text(source.outputParentFolderId.map { "Output: \($0)" } ?? "Tanpa folder output")
                                 .font(.caption2).foregroundStyle(.tertiary)
                         }
@@ -104,7 +104,7 @@ struct SourcesSettings: View {
             Section("Tambah Sheet") {
                 HStack {
                     TextField("Link Google Sheet", text: $model.newLink)
-                    Button("Ambil tab") { Task { await load(model.newLink, existing: nil) } }
+                    Button("Lanjut") { Task { await load(model.newLink, existing: nil) } }
                         .disabled(model.newLink.isEmpty || model.loading || !store.isConnected)
                     if model.loading { ProgressView().controlSize(.small) }
                 }
@@ -122,7 +122,10 @@ struct SourcesSettings: View {
                         set: { binding.wrappedValue.outputParentFolderId = Fmt.driveFolderId(from: $0) ?? ($0.isEmpty ? nil : $0) }
                     ))
                     Text("Boleh dikosongkan dan diisi nanti. Kalau diisi, Start otomatis membuat folder untuk tiap tugas.").font(.caption).foregroundStyle(.secondary)
-                    ScrollView {
+                    Toggle("Baca semua tab otomatis", isOn: binding.allTabs)
+                    Text("Tab baru ikut terbaca. Tab tersembunyi, log, dan kalender dilewati.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    if !binding.wrappedValue.allTabs { ScrollView {
                         VStack(alignment: .leading) {
                             ForEach(model.availableTabs, id: \.self) { tab in
                                 Toggle(tab, isOn: Binding(
@@ -135,7 +138,7 @@ struct SourcesSettings: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .frame(height: 140)
+                    .frame(height: 140) }
                     HStack {
                         Button("Batal") { model.draft = nil }
                         Spacer()
@@ -145,7 +148,7 @@ struct SourcesSettings: View {
                             model.newLink = ""
                         }
                         .keyboardShortcut(.defaultAction)
-                        .disabled(binding.wrappedValue.tabs.isEmpty)
+                        .disabled(!binding.wrappedValue.allTabs && binding.wrappedValue.tabs.isEmpty)
                     }
                 }
             }
@@ -174,7 +177,7 @@ struct SourcesSettings: View {
             let (id, info) = try await store.fetchSpreadsheet(input)
             model.availableTabs = info.tabs
             model.draft = existing ?? store.config.sources.first { $0.spreadsheetId == id }
-                ?? SheetSource(spreadsheetId: id, name: info.title, tabs: [])
+                ?? SheetSource(spreadsheetId: id, name: info.title)
         } catch {
             model.error = error.localizedDescription
         }

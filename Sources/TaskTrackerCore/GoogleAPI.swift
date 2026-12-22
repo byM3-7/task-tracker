@@ -37,11 +37,10 @@ public struct GoogleAPI: Sendable {
         return obj
     }
 
-    private func url(_ base: String, _ query: [String: String] = [:]) -> URL {
+    private func url(_ base: String, _ query: [String: String] = [:], repeated: [(String, String)] = []) -> URL {
         var c = URLComponents(string: base)!
-        if !query.isEmpty {
-            c.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }
-        }
+        let items = query.sorted { $0.key < $1.key }.map { ($0.key, $0.value) } + repeated
+        if !items.isEmpty { c.queryItems = items.map { URLQueryItem(name: $0.0, value: $0.1) } }
         // URLComponents leaves "+" alone, which Google reads as a space.
         c.percentEncodedQuery = c.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         return c.url!
@@ -51,36 +50,53 @@ public struct GoogleAPI: Sendable {
 
     public struct SpreadsheetInfo: Sendable {
         public var title: String
+        /// Visible tabs; hidden ones are archives.
         public var tabs: [String]
+    }
+
+    public struct Grid: Sendable {
+        public var tab: String
+        public var gid: Int
+        public var rows: [[SheetCell]]
     }
 
     public func spreadsheetInfo(_ id: String) async throws -> SpreadsheetInfo {
         let obj = try await send(url("https://sheets.googleapis.com/v4/spreadsheets/\(id)",
-                                     ["fields": "properties.title,sheets.properties(sheetId,title)"]))
+                                     ["fields": "properties.title,sheets.properties(title,hidden,sheetType)"]))
         let title = (obj["properties"] as? [String: Any])?["title"] as? String ?? id
-        let tabs = (obj["sheets"] as? [[String: Any]] ?? []).compactMap {
-            ($0["properties"] as? [String: Any])?["title"] as? String
+        let tabs = (obj["sheets"] as? [[String: Any]] ?? []).compactMap { sheet -> String? in
+            guard let p = sheet["properties"] as? [String: Any], p["hidden"] as? Bool != true,
+                  p["sheetType"] as? String ?? "GRID" == "GRID" else { return nil }
+            return p["title"] as? String
         }
         return SpreadsheetInfo(title: title, tabs: tabs)
     }
 
-    /// Cell text plus hyperlinks (cell link or rich-text link) for one tab.
-    public func grid(_ id: String, tab: String) async throws -> (gid: Int, rows: [[SheetCell]]) {
+    /// Visible tabs whose header has the task columns.
+    public func taskTabs(_ id: String) async throws -> [String] {
+        let tabs = try await spreadsheetInfo(id).tabs
+        return try await grids(id, tabs: tabs, rows: 5).filter { SheetParser.isTaskList($0.rows) }.map(\.tab)
+    }
+
+    /// Cell text plus hyperlinks (cell link or rich-text link) for several tabs in one read.
+    public func grids(_ id: String, tabs: [String], rows rowLimit: Int = 2000) async throws -> [Grid] {
+        guard !tabs.isEmpty else { return [] }
         let fields = "sheets(properties(sheetId,title),data(rowData(values(formattedValue,hyperlink,textFormatRuns(format(link(uri)))))))"
-        let obj = try await send(url("https://sheets.googleapis.com/v4/spreadsheets/\(id)",
-                                     ["ranges": "\(Self.quoteTab(tab))!A1:AD2000", "fields": fields]))
-        guard let sheet = (obj["sheets"] as? [[String: Any]])?.first else { return (0, []) }
-        let gid = (sheet["properties"] as? [String: Any])?["sheetId"] as? Int ?? 0
-        let rowData = ((sheet["data"] as? [[String: Any]])?.first?["rowData"] as? [[String: Any]]) ?? []
-        let rows: [[SheetCell]] = rowData.map { row in
-            (row["values"] as? [[String: Any]] ?? []).map { v in
-                let runLink = (v["textFormatRuns"] as? [[String: Any]])?.lazy.compactMap {
-                    (($0["format"] as? [String: Any])?["link"] as? [String: Any])?["uri"] as? String
-                }.first
-                return SheetCell(v["formattedValue"] as? String ?? "", link: (v["hyperlink"] as? String) ?? runLink)
+        let obj = try await send(url("https://sheets.googleapis.com/v4/spreadsheets/\(id)", ["fields": fields],
+                                     repeated: tabs.map { ("ranges", "\(Self.quoteTab($0))!A1:AD\(rowLimit)") }))
+        return (obj["sheets"] as? [[String: Any]] ?? []).map { sheet in
+            let properties = sheet["properties"] as? [String: Any]
+            let rowData = ((sheet["data"] as? [[String: Any]])?.first?["rowData"] as? [[String: Any]]) ?? []
+            let rows: [[SheetCell]] = rowData.map { row in
+                (row["values"] as? [[String: Any]] ?? []).map { v in
+                    let runLink = (v["textFormatRuns"] as? [[String: Any]])?.lazy.compactMap {
+                        (($0["format"] as? [String: Any])?["link"] as? [String: Any])?["uri"] as? String
+                    }.first
+                    return SheetCell(v["formattedValue"] as? String ?? "", link: (v["hyperlink"] as? String) ?? runLink)
+                }
             }
+            return Grid(tab: properties?["title"] as? String ?? "", gid: properties?["sheetId"] as? Int ?? 0, rows: rows)
         }
-        return (gid, rows)
     }
 
     public func updateCell(_ id: String, tab: String, a1: String, value: String) async throws {

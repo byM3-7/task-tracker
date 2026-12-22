@@ -5,16 +5,29 @@ public struct SheetSource: Codable, Sendable, Identifiable, Hashable {
     public var id: String { spreadsheetId }
     public var spreadsheetId: String
     public var name: String
-    /// Selected tab titles to read.
+    /// Reads every visible tab that has the task columns, including tabs added later.
+    public var allTabs: Bool
+    /// Tab titles to read when `allTabs` is off.
     public var tabs: [String]
     /// Drive folder where output folders for this sheet are created.
     public var outputParentFolderId: String?
 
-    public init(spreadsheetId: String, name: String, tabs: [String], outputParentFolderId: String? = nil) {
+    public init(spreadsheetId: String, name: String, allTabs: Bool = true, tabs: [String] = [], outputParentFolderId: String? = nil) {
         self.spreadsheetId = spreadsheetId
         self.name = name
+        self.allTabs = allTabs
         self.tabs = tabs
         self.outputParentFolderId = outputParentFolderId
+    }
+
+    /// Settings saved before `allTabs` existed keep their hand-picked tabs.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        spreadsheetId = try c.decode(String.self, forKey: .spreadsheetId)
+        name = try c.decode(String.self, forKey: .name)
+        allTabs = try c.decodeIfPresent(Bool.self, forKey: .allTabs) ?? false
+        tabs = try c.decodeIfPresent([String].self, forKey: .tabs) ?? []
+        outputParentFolderId = try c.decodeIfPresent(String.self, forKey: .outputParentFolderId)
     }
 }
 

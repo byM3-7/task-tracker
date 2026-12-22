@@ -67,7 +67,7 @@ struct MainPanel: View {
     }
 
     @ViewBuilder private func taskList(_ tasks: [SheetTask]) -> some View {
-        VStack(spacing: 4) {
+        LazyVStack(spacing: 4) {
             ForEach(tasks) { task in
                 if task.key == store.focusedTask?.key {
                     TaskCard(task: task)
@@ -181,6 +181,7 @@ struct MenuBarView: View {
 
 /// Two-line task summary shared by the menu bar and the desktop widget.
 struct CompactTaskRow: View {
+    @Environment(TaskStore.self) private var store
     let task: SheetTask
 
     var body: some View {
@@ -192,6 +193,7 @@ struct CompactTaskRow: View {
             }
             HStack(spacing: 8) {
                 PhaseLabel(phase: task.phase)
+                if store.config.sources.count > 1 { Text(task.sourceName) }
                 ElapsedLabel(task: task)
                 Spacer(minLength: 0)
             }

@@ -11,13 +11,13 @@ Repo ini hanya berisi aplikasinya. Akun Google, Sheet, folder, dan tugas diatur 
 - **Panel utama** yang bisa diperkecil: satu tugas tampil lengkap, sisanya daftar ringkas. Plus **widget desktop** (jendela kecil, bisa digeser dari mana saja dan diset selalu di atas).
 - **Deadline relatif**: `Telat 2 hari` (merah), `Hari ini`, `Besok`, atau tanggalnya. Jumlah yang telat dan jatuh tempo hari ini tampil di bagian atas.
 - **Panduan setup** tiga langkah muncul sampai akun Google dan Sheet siap.
-- Tugas dibaca dari tab Sheet yang dipilih, difilter berdasarkan kolom **Editor** (isi nama kamu di Pengaturan → Umum).
+- Semua tab tugas di satu Google Sheet dibaca otomatis, termasuk tab baru. Yang dibaca: tab tampil yang punya kolom Content Title, Editor, Status Visual, dan Content Progress. Bisa juga dipilih manual. Tugas difilter berdasarkan kolom **Editor** (isi nama kamu di Pengaturan → Umum).
 - Kolom yang dikenali dari header: `Content Title`, `Link EP` (hyperlink), `VG`, `Shoot`, `Editor`, `Status Visual`, `CONTENT PROGRESS`, `DUE Date`, `UPLOAD Date`, `Platform`, `Format`.
 - Fase: **Revisi Video**, **WIP Video**, **Belum mulai**, **Belum shoot** (VG terisi nama tapi Shoot belum Done), **Approved** (`Visual Approved`, atau progress `OUTPUT DONE` / `UPLOADED` / `APPROVED`).
 - Tombol **Start** memanjang di bawah judul. Timer tidak berjalan per detik: app hanya menyimpan jam mulai, lalu jam selesai saat tugas terdeteksi Approved (atau "Tandai selesai (lokal)" dari menu **⋯** / klik kanan). Tampilan waktunya diperbarui tiap menit.
 - Satu-satunya perubahan status yang ditulis ke Sheet: **WIP Video → Revisi Video**.
 - Saat Revisi Video: **Draft N** dengan tombol **+** (hitungan lokal, tidak ditulis ke Sheet).
-- **Ikon Google Drive** di samping timer: abu-abu dengan **+** kalau belum ada folder output (klik → tempel link atau buat folder otomatis), berwarna kalau sudah ada (klik → buka folder). Saat Start, folder dibuat otomatis kalau folder induk untuk Sheet itu sudah diatur. Folder dengan nama sama dipakai ulang, tidak diduplikasi.
+- **Ikon Google Drive** di samping timer: abu-abu dengan **+** kalau belum ada folder output (klik → tempel link atau buat folder otomatis), berwarna kalau sudah ada (klik → buka folder). Saat Start, folder dibuat otomatis kalau folder induk untuk Sheet itu sudah diatur. Folder dengan nama sama dipakai ulang, tidak diduplikasi. App mengingat ID foldernya, jadi folder yang dipindah di Drive tetap terbuka dari tugas yang sama.
 - **Komentar Drive per draft**: membaca komentar semua file di folder output (dan satu level subfolder). Nomor draft diambil dari nama file (`Draft 2`, `v3`, `REV-4`, `D5`), lengkap dengan nama pengomentar dan waktunya.
 - **Log Obsidian**: tugas yang selesai ditambahkan ke tabel `| Nama Tugas | Waktu Pengerjaan | Link | Editorial Plan |` di file log yang diatur di Pengaturan → Umum. Tiap tugas hanya dicatat sekali.
 - Judul tugas bisa dipilih dan disalin (atau menu **⋯** → Salin judul).
@@ -29,7 +29,7 @@ Repo ini hanya berisi aplikasinya. Akun Google, Sheet, folder, dan tugas diatur 
 3. Buka Task Tracker → Pengaturan → Akun → **Impor OAuth JSON…** → **Hubungkan**. Login di browser.
 4. Hapus file JSON yang tadi diunduh. Isinya sudah tersimpan di macOS Keychain.
 
-Pengaturan → Sheet & Output: tempel link Google Sheet → **Ambil tab** → pilih tab, lalu simpan. Link folder Drive induk untuk output opsional dan bisa diisi nanti.
+Pengaturan → Sheet & Output: tempel link Google Sheet → **Lanjut** → **Simpan**. Link folder Drive induk untuk output opsional dan bisa diisi nanti.
 
 ## Build dan install
 
@@ -67,7 +67,7 @@ Script ini:
 Sources/TaskTrackerCore/   logika: parsing Sheet, OAuth, API Sheets/Drive, log Obsidian, Keychain
 Sources/TaskTracker/       UI SwiftUI: menu bar, panel utama, widget, pengaturan
 Sources/TaskTrackerChecks/ smoke checks
-Resources/Info.plist       versi app (2.2.0, build 10)
+Resources/Info.plist       versi app (2.3.0, build 11)
 ```
 
 ## Batasan
@@ -75,4 +75,4 @@ Resources/Info.plist       versi app (2.2.0, build 10)
 - Jumlah draft dan waktu pengerjaan disimpan lokal, tidak ditulis ke Sheet.
 - Waktu selesai untuk approval dari luar app tercatat saat refresh berikutnya, jadi bisa terlambat sampai satu interval refresh (default 5 menit).
 - Komentar Drive hanya berupa isi + waktu dibuat. Timestamp posisi di video tidak disediakan Drive API, kecuali ditulis di isi komentar.
-- Folder output untuk tab/batch baru harus diganti manual di Pengaturan.
+- Folder output diatur per Sheet, bukan per tab/batch.

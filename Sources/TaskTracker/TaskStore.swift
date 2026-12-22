@@ -40,7 +40,10 @@ final class TaskStore {
     // MARK: Derived
 
     var activeTasks: [SheetTask] { tasks.filter { $0.phase != .approved } }
-    var finishedTasks: [SheetTask] { tasks.filter { $0.phase == .approved } }
+    /// Newest first.
+    var finishedTasks: [SheetTask] {
+        tasks.filter { $0.phase == .approved }.sorted { ($0.dueDate ?? .distantPast) > ($1.dueDate ?? .distantPast) }
+    }
 
     var focusedTask: SheetTask? { tasks.first { $0.key == focusedTaskKey } ?? activeTasks.first }
 
@@ -143,18 +146,21 @@ final class TaskStore {
         var all: [SheetTask] = []
         var errors: [String] = []
         for source in config.sources {
-            for tab in source.tabs {
-                do {
-                    let (gid, rows) = try await api.grid(source.spreadsheetId, tab: tab)
-                    all += SheetParser.tasks(rows: rows, spreadsheetId: source.spreadsheetId, sourceName: source.name,
-                                             tab: tab, gid: gid, editor: config.editorName)
-                } catch TTError.notConnected {
-                    await refreshAuthState()
-                    errorMessage = TTError.notConnected.localizedDescription
-                    return
-                } catch {
-                    errors.append("\(source.name) / \(tab): \(error.localizedDescription)")
+            do {
+                let tabs = source.allTabs ? try await api.taskTabs(source.spreadsheetId) : source.tabs
+                if tabs.isEmpty { errors.append("\(source.name): tidak ada tab dengan kolom tugas.") }
+                for grid in try await api.grids(source.spreadsheetId, tabs: tabs) {
+                    all += SheetParser.tasks(rows: grid.rows, spreadsheetId: source.spreadsheetId, sourceName: source.name,
+                                             tab: grid.tab, gid: grid.gid, editor: config.editorName)
                 }
+            } catch TTError.notConnected {
+                await refreshAuthState()
+                errorMessage = TTError.notConnected.localizedDescription
+                return
+            } catch {
+                // Keep showing what was read last time instead of dropping the whole sheet.
+                all += tasks.filter { $0.spreadsheetId == source.spreadsheetId }
+                errors.append("\(source.name): \(error.localizedDescription)")
             }
         }
         tasks = SheetParser.sorted(all)
