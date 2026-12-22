@@ -20,7 +20,8 @@ struct TaskTrackerApp: App {
         Window("Task Tracker", id: "main") {
             MainPanel().environment(store)
         }
-        .defaultSize(width: 420, height: 640)
+        .defaultSize(width: 440, height: 660)
+        .windowToolbarStyle(.unifiedCompact(showsTitle: false))
         .windowResizability(.contentMinSize)
 
         Window("Widget Task Tracker", id: "widget") {

@@ -2,34 +2,51 @@ import AppKit
 import SwiftUI
 import TaskTrackerCore
 
+/// Colours follow an editing timeline: clips carry label colours, and red belongs to the playhead,
+/// so it only ever means "now" or "the playhead has passed this".
+enum Theme {
+    static let canvas = adaptive(0xF3F4F6, 0x16181B)
+    static let surface = adaptive(0xFFFFFF, 0x212429)
+    static let track = adaptive(0xE7E9ED, 0x1E2125)
+    static let playhead = adaptive(0xC8281E, 0xFF6A5C)
+
+    static let revision = adaptive(0xD98A0B, 0xF0A93A)
+    static let wip = adaptive(0x0E9C8D, 0x35C2B1)
+    static let todo = adaptive(0x3D6FE0, 0x6C97FF)
+    static let notShot = adaptive(0x7C8594, 0x8D96A5)
+    static let approved = adaptive(0x3B9A4B, 0x5FC272)
+
+    private static func adaptive(_ light: Int, _ dark: Int) -> Color {
+        func color(_ hex: Int) -> NSColor {
+            NSColor(srgbRed: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255,
+                    blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+        }
+        let pair = (light: color(light), dark: color(dark))
+        return Color(nsColor: NSColor(name: nil) {
+            $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? pair.dark : pair.light
+        })
+    }
+}
+
 extension TaskPhase {
     var color: Color {
         switch self {
-        case .revision: .orange
-        case .wip: .blue
-        case .todo: .gray
-        case .notShot: .purple
-        case .approved: .green
+        case .revision: Theme.revision
+        case .wip: Theme.wip
+        case .todo: Theme.todo
+        case .notShot: Theme.notShot
+        case .approved: Theme.approved
         }
     }
 }
 
-extension Color {
-    /// Red that stays readable as small text in both appearances.
-    static let overdue = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            ? NSColor(srgbRed: 1.0, green: 0.52, blue: 0.48, alpha: 1)
-            : NSColor(srgbRed: 0.76, green: 0.11, blue: 0.10, alpha: 1)
-    })
-}
-
-/// Colour lives in the dot; the label keeps the normal text colour so it stays readable.
+/// Clip label swatch plus the phase name.
 struct PhaseLabel: View {
     let phase: TaskPhase
 
     var body: some View {
-        HStack(spacing: 5) {
-            Circle().fill(phase.color).frame(width: 7, height: 7)
+        HStack(spacing: 6) {
+            RoundedRectangle(cornerRadius: 2.5).fill(phase.color).frame(width: 12, height: 8)
             Text(phase.label)
         }
         .accessibilityElement(children: .combine)
@@ -46,12 +63,44 @@ struct DueLabel: View {
         let late = days < 0 && !finished
         let today = days == 0 && !finished
         Text(finished ? Fmt.shortDate(date) : Fmt.dueLabel(date))
-            .font(.subheadline.weight(late || today ? .semibold : .regular))
-            .foregroundStyle(late ? AnyShapeStyle(Color.overdue) : today ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+            .fontWeight(late || today ? .semibold : .regular)
+            .foregroundStyle(late ? AnyShapeStyle(Theme.playhead) : today ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
             .lineLimit(1)
             .fixedSize()
             .help("Deadline \(Fmt.shortDate(date))")
             .accessibilityLabel("Deadline \(Fmt.dueLabel(date))")
+    }
+}
+
+/// "2 telat, 1 hari ini"; empty when nothing is urgent.
+struct UrgencyLabel: View {
+    @Environment(TaskStore.self) private var store
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if store.lateCount > 0 {
+                Text("\(store.lateCount) telat").fontWeight(.semibold).foregroundStyle(Theme.playhead)
+            }
+            if store.dueTodayCount > 0 { Text("\(store.dueTodayCount) hari ini").fontWeight(.semibold) }
+        }
+        .lineLimit(1)
+        .fixedSize()
+    }
+}
+
+/// The one filled button on a screen: ink on canvas, so it never competes with clip colours.
+struct InkButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .fontWeight(.semibold)
+            .foregroundStyle(Theme.canvas)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 34)
+            .background(Color.primary.opacity(configuration.isPressed ? 0.7 : 0.92), in: RoundedRectangle(cornerRadius: 8))
+            .contentShape(Rectangle())
+            .opacity(isEnabled ? 1 : 0.4)
     }
 }
 
@@ -102,7 +151,7 @@ struct DriveGlyph: View {
             if !linked {
                 Image(systemName: "plus.circle.fill")
                     .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(.white, Color.accentColor)
+                    .foregroundStyle(.white, Theme.todo)
                     .offset(x: 4, y: 3)
             }
         }
@@ -184,14 +233,14 @@ struct StatusBanner: View {
 
     private func banner(_ icon: String, _ text: String, @ViewBuilder trailing: () -> some View) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: icon).foregroundStyle(.orange)
+            Image(systemName: icon).foregroundStyle(Theme.revision)
             Text(text).font(.callout).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
             trailing()
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+        .background(Theme.revision.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
     }
 }
 
@@ -203,7 +252,7 @@ struct SetupGuide: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Siapkan Task Tracker").font(.title3.weight(.semibold))
+                Text("Siapkan Task Tracker").font(.title2.weight(.bold))
                 Text("Cukup sekali di Mac ini.").foregroundStyle(.secondary)
             }
             step(1, "Impor OAuth JSON", "File dari Google Cloud Console, disimpan di Keychain.", done: store.hasClient, ready: true) {
@@ -226,12 +275,12 @@ struct SetupGuide: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: done ? "checkmark.circle.fill" : "\(number).circle")
                 .font(.title3)
-                .foregroundStyle(done ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
+                .foregroundStyle(done ? AnyShapeStyle(Theme.approved) : AnyShapeStyle(.secondary))
                 .accessibilityLabel(done ? "Selesai" : "Langkah \(number)")
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).fontWeight(.medium)
                 Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                if ready && !done { action().buttonStyle(.borderedProminent).padding(.top, 6) }
+                if ready && !done { action().buttonStyle(InkButtonStyle()).padding(.top, 6) }
             }
         }
     }

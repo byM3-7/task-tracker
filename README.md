@@ -7,7 +7,8 @@ Repo ini hanya berisi aplikasinya. Akun Google, Sheet, folder, dan tugas diatur 
 ## Fitur
 
 - **Menu bar** dengan jumlah tugas aktif dan ringkasan. Klik tugas atau "Buka panel" untuk membuka panel utama; popover menu bar ikut tertutup.
-- **Panel utama** yang bisa diperkecil, dikelompokkan per fase, plus **widget desktop** (jendela kecil, bisa digeser dari mana saja dan diset selalu di atas).
+- **Timeline tugas** di panel utama, menu bar, dan widget: tiap tugas jadi clip dari tanggal due sampai upload, dengan hari ini sebagai playhead. Klik clip untuk membuka detailnya.
+- **Panel utama** yang bisa diperkecil: satu tugas tampil lengkap, sisanya daftar ringkas. Plus **widget desktop** (jendela kecil, bisa digeser dari mana saja dan diset selalu di atas).
 - **Deadline relatif**: `Telat 2 hari` (merah), `Hari ini`, `Besok`, atau tanggalnya. Jumlah yang telat dan jatuh tempo hari ini tampil di bagian atas.
 - **Panduan setup** tiga langkah muncul sampai akun Google dan Sheet siap.
 - Tugas dibaca dari tab Sheet yang dipilih, difilter berdasarkan kolom **Editor** (isi nama kamu di Pengaturan → Umum).
@@ -28,7 +29,7 @@ Repo ini hanya berisi aplikasinya. Akun Google, Sheet, folder, dan tugas diatur 
 3. Buka Task Tracker → Pengaturan → Akun → **Impor OAuth JSON…** → **Hubungkan**. Login di browser.
 4. Hapus file JSON yang tadi diunduh. Isinya sudah tersimpan di macOS Keychain.
 
-Pengaturan → Sheet & Output: tempel link Google Sheet → **Ambil tab** → pilih tab, lalu isi link folder Drive induk untuk output.
+Pengaturan → Sheet & Output: tempel link Google Sheet → **Ambil tab** → pilih tab, lalu simpan. Link folder Drive induk untuk output opsional dan bisa diisi nanti.
 
 ## Build dan install
 
@@ -66,7 +67,7 @@ Script ini:
 Sources/TaskTrackerCore/   logika: parsing Sheet, OAuth, API Sheets/Drive, log Obsidian, Keychain
 Sources/TaskTracker/       UI SwiftUI: menu bar, panel utama, widget, pengaturan
 Sources/TaskTrackerChecks/ smoke checks
-Resources/Info.plist       versi app (2.1.0, build 9)
+Resources/Info.plist       versi app (2.2.0, build 10)
 ```
 
 ## Batasan

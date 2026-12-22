@@ -6,107 +6,95 @@ import TaskTrackerCore
 
 struct MainPanel: View {
     @Environment(TaskStore.self) private var store
-
-    var body: some View {
-        Group {
-            if store.needsSetup {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        StatusBanner()
-                        SetupGuide()
-                    }
-                    .padding(20)
-                    .frame(maxWidth: .infinity)
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 10) {
-                    MainHeader()
-                    StatusBanner()
-                    TaskList()
-                }
-                .padding([.horizontal, .top], 12)
-            }
-        }
-        .frame(minWidth: 300, minHeight: 260)
-    }
-}
-
-private struct MainHeader: View {
-    @Environment(TaskStore.self) private var store
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
-        HStack(spacing: 2) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(store.countTitle).font(.title3.weight(.semibold))
-                if let urgency = store.urgencySummary {
-                    Text(urgency).font(.callout).foregroundStyle(.secondary)
-                }
-            }
-            Spacer()
-            if let last = store.lastRefresh {
-                Text(last.formatted(date: .omitted, time: .shortened))
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .help("Terakhir diperbarui")
-                    .accessibilityLabel("Diperbarui \(last.formatted(date: .omitted, time: .shortened))")
-            }
-            RefreshButton()
-            IconButton(title: "Pengaturan", systemImage: "gearshape") { SettingsOpener.open(openSettings) }
-        }
-        .padding(.leading, 2)
-    }
-}
-
-private struct TaskList: View {
-    @Environment(TaskStore.self) private var store
-
-    var body: some View {
-        @Bindable var store = store
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 8) {
-                if store.isFirstLoad {
-                    ProgressView("Memuat tugas…").frame(maxWidth: .infinity).padding(.vertical, 48)
-                } else if store.activeTasks.isEmpty {
-                    ContentUnavailableView(
-                        "Tidak ada tugas aktif",
-                        systemImage: "checkmark.circle",
-                        description: Text("Tugas baru untuk \(store.config.editorName) muncul di sini setelah Sheet diperbarui.")
-                    )
-                    .padding(.vertical, 24)
-                }
-
-                ForEach(store.activeGroups, id: \.phase) { group in
-                    HStack(spacing: 6) {
-                        PhaseLabel(phase: group.phase).font(.headline)
-                        Text("\(group.tasks.count)").foregroundStyle(.secondary).monospacedDigit()
-                    }
-                    .padding(.leading, 2)
-                    .padding(.top, 8)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isHeader)
-
-                    ForEach(group.tasks) { TaskCard(task: $0) }
-                }
-
-                if !store.finishedTasks.isEmpty {
-                    DisclosureGroup(isExpanded: $store.config.showFinished) {
-                        LazyVStack(spacing: 8) {
-                            ForEach(store.finishedTasks) { TaskCard(task: $0) }
-                        }
-                        .padding(.top, 6)
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text("Selesai").font(.headline)
-                            Text("\(store.finishedTasks.count)").foregroundStyle(.secondary).monospacedDigit()
-                        }
-                    }
-                    .padding(.top, 10)
-                }
+            VStack(alignment: .leading, spacing: 16) {
+                StatusBanner()
+                if store.needsSetup { SetupGuide() } else { content }
             }
-            .padding(.bottom, 12)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .background(Theme.canvas)
+        .toolbar {
+            ToolbarItem { Spacer() } // the title is hidden, so push the buttons to the trailing edge
+            ToolbarItemGroup(placement: .primaryAction) {
+                if store.isRefreshing {
+                    ProgressView().controlSize(.small).accessibilityLabel("Memuat tugas")
+                } else {
+                    Button { Task { await store.refresh() } } label: { Label("Muat ulang", systemImage: "arrow.clockwise") }
+                        .help(refreshHelp)
+                        .keyboardShortcut("r")
+                        .disabled(!store.isConnected)
+                }
+                Button { SettingsOpener.open(openSettings) } label: { Label("Pengaturan", systemImage: "gearshape") }
+                    .help("Pengaturan")
+            }
+        }
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        .frame(minWidth: 320, minHeight: 280)
+    }
+
+    private var refreshHelp: String {
+        store.lastRefresh.map { "Muat ulang. Terakhir \($0.formatted(date: .omitted, time: .shortened))" } ?? "Muat ulang"
+    }
+
+    @ViewBuilder private var content: some View {
+        if store.isFirstLoad {
+            ProgressView("Memuat tugas…").frame(maxWidth: .infinity).padding(.vertical, 64)
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(store.activeTasks.isEmpty ? "Semua beres" : "\(store.activeTasks.count) tugas")
+                        .font(.system(size: 28, weight: .bold))
+                        .contentTransition(.numericText())
+                    UrgencyLabel().font(.title3)
+                }
+                if store.activeTasks.isEmpty {
+                    Text("Tugas baru untuk \(store.config.editorName) muncul di sini setelah Sheet diperbarui.")
+                        .foregroundStyle(.secondary)
+                } else {
+                    TaskTimeline(tasks: store.activeTasks, focusedKey: store.focusedTask?.key, onSelect: focus)
+                }
+            }
+            taskList(store.activeTasks)
+            finished
+        }
+    }
+
+    @ViewBuilder private func taskList(_ tasks: [SheetTask]) -> some View {
+        VStack(spacing: 4) {
+            ForEach(tasks) { task in
+                if task.key == store.focusedTask?.key {
+                    TaskCard(task: task)
+                } else {
+                    Button { focus(task) } label: { CompactTaskRow(task: task).padding(.horizontal, 12).padding(.vertical, 8) }
+                        .buttonStyle(HoverButtonStyle())
+                        .help("Tampilkan detail")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var finished: some View {
+        @Bindable var store = store
+        if !store.finishedTasks.isEmpty {
+            DisclosureGroup(isExpanded: $store.config.showFinished) {
+                taskList(store.finishedTasks).padding(.top, 8)
+            } label: {
+                Text("\(store.finishedTasks.count) selesai").foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func focus(_ task: SheetTask) {
+        withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .snappy(duration: 0.25)) {
+            store.focusedTaskKey = task.key
+        }
     }
 }
 
@@ -124,22 +112,23 @@ struct MenuBarView: View {
                 StatusBanner()
                 SetupGuide().padding(8)
             } else {
-                HStack(spacing: 6) {
-                    Text(store.countTitle).font(.headline)
-                    if let urgency = store.urgencySummary {
-                        Text(urgency).font(.callout).foregroundStyle(.secondary)
-                    }
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(store.countTitle).font(.title3.weight(.bold))
+                    UrgencyLabel()
                     Spacer()
                     RefreshButton()
                 }
                 .padding(.leading, 8)
                 StatusBanner()
+                if !store.activeTasks.isEmpty {
+                    TaskTimeline(tasks: store.activeTasks, laneHeight: 20, maxLanes: 4, onSelect: open).padding(.horizontal, 8)
+                }
                 taskRows
             }
 
             Divider()
             HStack(spacing: 2) {
-                Button("Buka panel", action: openMain).keyboardShortcut("o")
+                Button("Buka panel") { open(nil) }.keyboardShortcut("o")
                 Spacer()
                 IconButton(title: "Tampilkan widget desktop", systemImage: "macwindow.on.rectangle") {
                     AppWindows.closeMenuBarPanel()
@@ -163,14 +152,14 @@ struct MenuBarView: View {
         } else {
             VStack(spacing: 0) {
                 ForEach(active.prefix(limit)) { task in
-                    Button(action: openMain) {
+                    Button { open(task) } label: {
                         CompactTaskRow(task: task).padding(.horizontal, 8).padding(.vertical, 6)
                     }
                     .buttonStyle(HoverButtonStyle())
                     .help(task.title)
                 }
                 if active.count > limit {
-                    Button(action: openMain) {
+                    Button { open(nil) } label: {
                         Text("\(active.count - limit) tugas lainnya")
                             .font(.callout).foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -182,7 +171,8 @@ struct MenuBarView: View {
         }
     }
 
-    private func openMain() {
+    private func open(_ task: SheetTask?) {
+        if let task { store.focusedTaskKey = task.key }
         AppWindows.closeMenuBarPanel()
         openWindow(id: "main")
         NSApp.activate()
@@ -198,7 +188,7 @@ struct CompactTaskRow: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(task.title).fontWeight(.medium).lineLimit(1)
                 Spacer(minLength: 0)
-                if let due = task.dueDate { DueLabel(date: due) }
+                if let due = task.dueDate { DueLabel(date: due, finished: task.phase == .approved) }
             }
             HStack(spacing: 8) {
                 PhaseLabel(phase: task.phase)
@@ -221,11 +211,12 @@ struct DesktopWidgetView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(store.countTitle).font(.headline)
+                Text(store.countTitle).font(.title3.weight(.bold))
                 Spacer()
-                if let urgency = store.urgencySummary {
-                    Text(urgency).font(.subheadline).foregroundStyle(.secondary)
-                }
+                UrgencyLabel()
+            }
+            if !store.activeTasks.isEmpty {
+                TaskTimeline(tasks: store.activeTasks, laneHeight: 18, maxLanes: 4)
             }
             ForEach(store.activeTasks.prefix(limit)) { task in
                 HStack(spacing: 8) {
@@ -247,7 +238,7 @@ struct DesktopWidgetView: View {
         }
         .padding([.horizontal, .bottom], 14)
         .padding(.top, 4) // sits right under the hidden title bar
-        .frame(width: 290)
-        .background(.regularMaterial)
+        .frame(width: 300)
+        .background(Theme.canvas)
     }
 }

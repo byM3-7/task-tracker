@@ -63,6 +63,15 @@ check(due("22 Desember 2026") == "Hari ini", "due today, even late in the day")
 check(due("23 Desember 2026") == "Besok", "due tomorrow")
 check(due("31 Desember 2026") == "31 Des", "later due date")
 
+// Timeline: clip = due date to upload date, offsets counted from today
+let line = TimelineLayout(tasks: tasks, now: Fmt.indonesianDate("18 Desember 2026")!, maxLanes: 3)
+check(line.clips.first.map { [$0.start, $0.end] } == [-4, 6], "clip spans due to upload")
+check(line.days.contains(0) && line.days.lowerBound < -4 && line.days.upperBound > 6, "today and clips fit the range")
+check(line.laneCount == 3 && line.clips.count == 3, "overlapping clips stack up to the lane limit")
+let late = TimelineLayout(tasks: tasks, now: Fmt.indonesianDate("18 Maret 2027")!)
+check(late.clips.allSatisfy { late.days.contains($0.start) && late.days.contains($0.end) }, "old clips stay in range")
+check(TimelineLayout(tasks: []).laneCount == 0, "empty timeline")
+
 // Obsidian log
 let entry = ObsidianLog.Entry(key: "S/42/contoh", title: "CONTOH | TUGAS", duration: "3j 2m",
                               link: "https://drive.google.com/drive/folders/x", editorialPlan: "")

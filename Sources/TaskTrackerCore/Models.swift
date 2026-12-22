@@ -80,6 +80,7 @@ public struct SheetTask: Identifiable, Sendable, Hashable {
     public var due: String
     public var dueDate: Date?
     public var upload: String
+    public var uploadDate: Date? { Fmt.indonesianDate(upload) }
     public var platform: String
     public var format: String
     public var editorialPlanURL: String?

@@ -16,6 +16,7 @@ struct SettingsView: View {
             GeneralSettings().tabItem { Label("Umum", systemImage: "gearshape") }.tag(SettingsTab.general)
         }
         .frame(width: 560, height: 460)
+        .tint(Theme.todo)
     }
 }
 
@@ -86,7 +87,7 @@ struct SourcesSettings: View {
                         VStack(alignment: .leading) {
                             Text(source.name).fontWeight(.medium)
                             Text(source.tabs.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
-                            Text(source.outputParentFolderId.map { "Output: \($0)" } ?? "Folder output belum diatur")
+                            Text(source.outputParentFolderId.map { "Output: \($0)" } ?? "Tanpa folder output")
                                 .font(.caption2).foregroundStyle(.tertiary)
                         }
                         Spacer()
@@ -116,11 +117,11 @@ struct SourcesSettings: View {
             if let binding = Binding($model.draft) {
                 Section("Atur: \(binding.wrappedValue.name)") {
                     TextField("Nama", text: binding.name)
-                    TextField("Folder output Drive (link atau ID)", text: Binding(
+                    TextField("Folder output Drive (opsional)", text: Binding(
                         get: { binding.wrappedValue.outputParentFolderId ?? "" },
                         set: { binding.wrappedValue.outputParentFolderId = Fmt.driveFolderId(from: $0) ?? ($0.isEmpty ? nil : $0) }
                     ))
-                    Text("Ganti folder ini kalau week batch berganti.").font(.caption).foregroundStyle(.secondary)
+                    Text("Boleh dikosongkan dan diisi nanti. Kalau diisi, Start otomatis membuat folder untuk tiap tugas.").font(.caption).foregroundStyle(.secondary)
                     ScrollView {
                         VStack(alignment: .leading) {
                             ForEach(model.availableTabs, id: \.self) { tab in
