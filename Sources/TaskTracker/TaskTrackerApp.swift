@@ -11,7 +11,7 @@ struct TaskTrackerApp: App {
             MenuBarView().environment(store)
         } label: {
             HStack(spacing: 3) {
-                Image(systemName: "checklist")
+                Image(nsImage: MenuBarIcon.image).accessibilityLabel("Task Tracker")
                 if !store.activeTasks.isEmpty { Text("\(store.activeTasks.count)") }
             }
         }
@@ -37,6 +37,17 @@ struct TaskTrackerApp: App {
             SettingsView().environment(store)
         }
     }
+}
+
+enum MenuBarIcon {
+    /// Template image, so macOS tints it for light and dark menu bars. Falls back when run outside the app bundle.
+    @MainActor static let image: NSImage = {
+        let image = Bundle.main.image(forResource: "MenuBarIcon")
+            ?? NSImage(systemSymbolName: "checklist", accessibilityDescription: nil)
+            ?? NSImage()
+        image.isTemplate = true
+        return image
+    }()
 }
 
 /// View-local state without SwiftUI's @State macro (its plugin ships only with full Xcode).

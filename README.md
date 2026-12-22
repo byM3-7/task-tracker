@@ -69,7 +69,7 @@ Script ini:
 Sources/TaskTrackerCore/   logika: parsing Sheet, OAuth, API Sheets/Drive, log Obsidian, Keychain
 Sources/TaskTracker/       UI SwiftUI: menu bar, panel utama, widget, pengaturan
 Sources/TaskTrackerChecks/ smoke checks
-Resources/Info.plist       versi app (2.3.1, build 12)
+Resources/                 ikon app, ikon menu bar, dan versi app (2.3.2, build 13)
 ```
 
 ## Batasan
