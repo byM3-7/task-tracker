@@ -3,12 +3,17 @@ import SwiftUI
 import TaskTrackerCore
 import UniformTypeIdentifiers
 
+enum SettingsTab: Hashable { case account, sources, general }
+
 struct SettingsView: View {
+    @Environment(TaskStore.self) private var store
+
     var body: some View {
-        TabView {
-            AccountSettings().tabItem { Label("Akun", systemImage: "person.crop.circle") }
-            SourcesSettings().tabItem { Label("Sheet & Output", systemImage: "tablecells") }
-            GeneralSettings().tabItem { Label("Umum", systemImage: "gearshape") }
+        @Bindable var store = store
+        TabView(selection: $store.settingsTab) {
+            AccountSettings().tabItem { Label("Akun", systemImage: "person.crop.circle") }.tag(SettingsTab.account)
+            SourcesSettings().tabItem { Label("Sheet & Output", systemImage: "tablecells") }.tag(SettingsTab.sources)
+            GeneralSettings().tabItem { Label("Umum", systemImage: "gearshape") }.tag(SettingsTab.general)
         }
         .frame(width: 560, height: 460)
     }
@@ -47,7 +52,7 @@ struct AccountSettings: View {
                 Text("Buat OAuth client tipe **Desktop app** di Google Cloud Console, aktifkan Google Sheets API dan Google Drive API, lalu unduh JSON-nya dan impor di sini. Isinya disimpan di macOS Keychain, bukan di folder proyek. Setelah impor, file JSON boleh dihapus.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            ErrorBanner()
+            StatusBanner()
         }
         .formStyle(.grouped)
         .fileImporter(isPresented: $importing.value, allowedContentTypes: [.json]) { result in
@@ -68,12 +73,13 @@ final class SourcesModel: ObservableObject {
 struct SourcesSettings: View {
     @Environment(TaskStore.self) private var store
     @StateObject private var model = SourcesModel()
+    @StateObject private var removing = Local<SheetSource?>(nil)
 
     var body: some View {
         Form {
             Section("Sheet terdaftar") {
                 if store.config.sources.isEmpty {
-                    Text("Belum ada.").foregroundStyle(.secondary)
+                    Text("Belum ada. Tambahkan lewat kolom di bawah.").foregroundStyle(.secondary)
                 }
                 ForEach(store.config.sources) { source in
                     HStack {
@@ -85,8 +91,11 @@ struct SourcesSettings: View {
                         }
                         Spacer()
                         Button("Ubah") { Task { await edit(source) } }
-                        Button(role: .destructive) { store.removeSource(source) } label: { Image(systemName: "trash") }
-                            .buttonStyle(.borderless)
+                        Button(role: .destructive) { removing.value = source } label: {
+                            Label("Hapus \(source.name)", systemImage: "trash").labelStyle(.iconOnly)
+                        }
+                        .buttonStyle(.borderless)
+                        .help("Hapus dari daftar")
                     }
                 }
             }
@@ -141,6 +150,15 @@ struct SourcesSettings: View {
             }
         }
         .formStyle(.grouped)
+        .confirmationDialog(
+            "Hapus \(removing.value?.name ?? "Sheet") dari daftar?",
+            isPresented: Binding(get: { removing.value != nil }, set: { if !$0 { removing.value = nil } }),
+            presenting: removing.value
+        ) { source in
+            Button("Hapus", role: .destructive) { store.removeSource(source) }
+        } message: { _ in
+            Text("Tugasnya hilang dari app ini. Google Sheet-nya tidak berubah.")
+        }
     }
 
     private func edit(_ source: SheetSource) async {

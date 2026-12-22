@@ -37,6 +37,21 @@ public enum Fmt {
         return f.string(from: date)
     }
 
+    /// Whole calendar days from `now` until `date`; negative when it has passed.
+    public static func daysUntil(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> Int {
+        calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 0
+    }
+
+    /// "Telat 2 hari", "Hari ini", "Besok", otherwise "24 Des".
+    public static func dueLabel(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
+        switch daysUntil(date, now: now, calendar: calendar) {
+        case let d where d < 0: "Telat \(-d) hari"
+        case 0: "Hari ini"
+        case 1: "Besok"
+        default: shortDate(date)
+        }
+    }
+
     public static func dateTime(_ date: Date) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "id_ID")

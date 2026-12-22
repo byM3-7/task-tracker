@@ -29,6 +29,7 @@ struct TaskTrackerApp: App {
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         .defaultPosition(.topTrailing)
+        .windowBackgroundDragBehavior(.enabled)
         .windowLevel(store.config.widgetOnTop ? .floating : .normal)
 
         Settings {

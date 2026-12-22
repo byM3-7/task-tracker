@@ -55,6 +55,14 @@ check(Fmt.driveFolderId(from: "not a link") == nil, "invalid folder input")
 check(Fmt.folderName("A/B   C\n") == "A-B C", "folder name sanitize")
 check(Fmt.indonesianDate("Rabu\n2 Desember 2026") != nil, "indonesian date")
 
+// Due labels count calendar days, not 24-hour blocks
+let lateEvening = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 22, hour: 23, minute: 30))!
+func due(_ text: String) -> String { Fmt.dueLabel(Fmt.indonesianDate(text)!, now: lateEvening) }
+check(due("20 Desember 2026") == "Telat 2 hari", "overdue label")
+check(due("22 Desember 2026") == "Hari ini", "due today, even late in the day")
+check(due("23 Desember 2026") == "Besok", "due tomorrow")
+check(due("31 Desember 2026") == "31 Des", "later due date")
+
 // Obsidian log
 let entry = ObsidianLog.Entry(key: "S/42/contoh", title: "CONTOH | TUGAS", duration: "3j 2m",
                               link: "https://drive.google.com/drive/folders/x", editorialPlan: "")

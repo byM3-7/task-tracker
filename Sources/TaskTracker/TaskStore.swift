@@ -20,6 +20,7 @@ final class TaskStore {
     private(set) var comments: [String: [DraftComment]] = [:]
     private(set) var loadingComments: Set<String> = []
     private(set) var busy: Set<String> = []
+    var settingsTab: SettingsTab = .account
 
     private let api = GoogleAPI()
     private var timerTask: Task<Void, Never>?
@@ -38,6 +39,28 @@ final class TaskStore {
 
     var activeTasks: [SheetTask] { tasks.filter { $0.phase != .approved } }
     var finishedTasks: [SheetTask] { tasks.filter { $0.phase == .approved } }
+
+    /// Active tasks grouped by phase, most urgent phase first, without empty groups.
+    var activeGroups: [(phase: TaskPhase, tasks: [SheetTask])] {
+        Dictionary(grouping: activeTasks, by: \.phase)
+            .sorted { $0.key.order < $1.key.order }
+            .map { (phase: $0.key, tasks: $0.value) }
+    }
+
+    /// Setup is done once an account is connected and at least one sheet is chosen.
+    var needsSetup: Bool { tasks.isEmpty && (!isConnected || config.sources.isEmpty) }
+
+    var countTitle: String { activeTasks.isEmpty ? "Task Tracker" : "\(activeTasks.count) tugas aktif" }
+
+    var isFirstLoad: Bool { isRefreshing && lastRefresh == nil }
+
+    /// "1 telat, 2 hari ini", or nil when nothing is urgent.
+    var urgencySummary: String? {
+        let days = activeTasks.compactMap(\.dueDate).map { Fmt.daysUntil($0) }
+        let late = days.filter { $0 < 0 }.count, today = days.filter { $0 == 0 }.count
+        let parts = [late > 0 ? "\(late) telat" : nil, today > 0 ? "\(today) hari ini" : nil].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
+    }
 
     func state(_ task: SheetTask) -> TaskLocalState { states[task.key] ?? TaskLocalState() }
 
