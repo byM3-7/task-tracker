@@ -207,8 +207,11 @@ final class TaskStore {
 
     func start(_ task: SheetTask) {
         update(task.key) { $0.startedAt = Date(); $0.finishedAt = nil }
-        if !state(task).hasOutput, source(for: task)?.outputParentFolderId?.isEmpty == false {
-            Task { await createOutputFolder(task) }
+        Task {
+            if StatusChange.start.applies(to: task) { await changeStatus(task, .start) }
+            if !state(task).hasOutput, source(for: task)?.outputParentFolderId?.isEmpty == false {
+                await createOutputFolder(task)
+            }
         }
     }
 
@@ -267,17 +270,24 @@ final class TaskStore {
         comments[task.key] = nil
     }
 
-    /// The only status change the app makes in the sheet: WIP Video -> Revisi Video.
-    func moveToRevision(_ task: SheetTask) async {
-        guard task.phase == .wip, let col = task.statusColumn else { return }
+    /// Writes the status to the sheet: empty -> WIP Video, or WIP Video -> Revisi Video.
+    func changeStatus(_ task: SheetTask, _ change: StatusChange) async {
+        guard !busy.contains(task.key) else { return }
         busy.insert(task.key)
         defer { busy.remove(task.key) }
         do {
-            try await api.updateCell(task.spreadsheetId, tab: task.tab, a1: "\(col)\(task.row)", value: "Revisi Video")
-            update(task.key) { $0.draftCount = max($0.draftCount, 1) }
+            let grids = try await api.grids(task.spreadsheetId, tabs: [task.tab])
+            let current = grids.flatMap {
+                SheetParser.tasks(rows: $0.rows, spreadsheetId: task.spreadsheetId, sourceName: task.sourceName,
+                                  tab: $0.tab, gid: $0.gid, editor: config.editorName)
+            }
+            if let cell = try change.cell(for: task, in: current) {
+                try await api.updateCell(task.spreadsheetId, tab: task.tab, a1: cell, value: change.value)
+                if change == .revise { update(task.key) { $0.draftCount = max($0.draftCount, 1) } }
+            }
             await refresh()
         } catch {
-            errorMessage = "Gagal mengubah status: \(error.localizedDescription)"
+            errorMessage = "Gagal mengubah status jadi \(change.value): \(error.localizedDescription)"
         }
     }
 

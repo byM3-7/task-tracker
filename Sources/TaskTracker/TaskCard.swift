@@ -173,7 +173,7 @@ struct TaskCard: View {
         .confirmationDialog("Reset timer untuk \(task.title)?", isPresented: $confirmingReset.value) {
             Button("Reset timer", role: .destructive) { store.resetTimer(task) }
         } message: {
-            Text("Waktu pengerjaan \(store.elapsedText(task) ?? "") akan dihapus.")
+            Text("Waktu pengerjaan \(store.elapsedText(task) ?? "") akan dihapus. Status di Sheet tidak berubah.")
         }
     }
 
@@ -192,14 +192,22 @@ struct TaskCard: View {
                 Label("Start", systemImage: "play.fill").frame(maxWidth: .infinity)
             }
             .buttonStyle(InkButtonStyle())
+            .help(StatusChange.start.applies(to: task) ? "Mulai timer dan ubah Status Visual jadi WIP Video" : "Mulai timer")
+        } else if StatusChange.start.applies(to: task), store.state(task).finishedAt == nil {
+            // Started before, but the sheet has no status yet, for example after a failed write.
+            statusButton("Ubah ke WIP Video", .start)
         } else if task.phase == .wip {
-            Button { Task { await store.moveToRevision(task) } } label: {
-                Text("Pindah ke Revisi Video").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(InkButtonStyle())
-            .help("Mengubah Status Visual di Google Sheet")
-            .disabled(store.busy.contains(task.key) || task.statusColumn == nil)
+            statusButton("Pindah ke Revisi Video", .revise)
         }
+    }
+
+    private func statusButton(_ title: String, _ change: StatusChange) -> some View {
+        Button { Task { await store.changeStatus(task, change) } } label: {
+            Text(title).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(InkButtonStyle())
+        .help("Mengubah Status Visual di Google Sheet")
+        .disabled(store.busy.contains(task.key) || !change.applies(to: task))
     }
 
     private var tools: some View {

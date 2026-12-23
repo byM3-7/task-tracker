@@ -41,6 +41,26 @@ check(tasks.first { $0.title == "UPLOADED" }?.phase == .approved, "progress UPLO
 check(Set(tasks.map(\.key)).count == tasks.count, "unique keys for duplicate titles")
 check(SheetParser.sorted(tasks).first?.phase == .revision, "revision sorted first")
 
+// Status writes: right row, right status, nothing overwritten
+func parse(_ r: [[SheetCell]]) -> [SheetTask] { SheetParser.tasks(rows: r, spreadsheetId: "S", sourceName: "Contoh", tab: "T", gid: 1, editor: "Editor A") }
+func one(_ status: String, progress: String = "") -> [[SheetCell]] { [rows[0], row("X", shoot: "Shoot Done", editor: "Editor A", status: status, progress: progress)] }
+let blank = parse(one(""))[0]
+func write(_ c: StatusChange, _ t: SheetTask, _ now: [SheetTask]) -> String {
+    do { return try c.cell(for: t, in: now) ?? "none" } catch { return "error" }
+}
+check(StatusChange.start.value == "WIP Video" && StatusChange.revise.value == "Revisi Video", "status text matches the dropdown")
+check(write(.start, blank, [blank]) == "O2", "start writes the empty status cell")
+let moved = parse([rows[0], row("BARU", editor: "Editor B"), row("LAIN", editor: "Editor A")] + one("").dropFirst())
+check(write(.start, blank, moved) == "O4", "start follows a row that moved")
+for (s, p) in [("WIP Video", ""), ("Revisi Video", ""), ("Static Done", ""), ("Video Done", ""), ("Visual Approved", ""), ("", "UPLOADED")] {
+    let now = parse(one(s, progress: p))
+    check(write(.start, blank, now) == "none", "start leaves '\(s)\(p)' alone")
+}
+check(write(.start, blank, []) == "error", "missing row is an error")
+let working = parse(one("WIP Video"))[0]
+check(write(.revise, working, [working]) == "O2", "WIP moves to revision")
+check(write(.revise, working, parse(one("Visual Approved"))) == "none", "approved is not moved back to revision")
+
 // Automatic tab selection, using real headers of tabs that must and must not be read
 func cells(_ h: [String]) -> [[SheetCell]] { [h.map { SheetCell($0) }] }
 check(SheetParser.isTaskList(rows), "current layout is a task list")

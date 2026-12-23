@@ -100,9 +100,39 @@ public struct SheetTask: Identifiable, Sendable, Hashable {
     public var editorialPlanURL: String?
     public var vg: String
     public var shoot: String
-    /// Column letter of "Status Visual", for writing WIP -> Revisi.
+    /// Column letter of "Status Visual", for writing the status.
     public var statusColumn: String?
     public var phase: TaskPhase
+}
+
+/// The status changes the app may write to "Status Visual".
+public enum StatusChange: Sendable {
+    case start, revise
+
+    public var value: String {
+        switch self {
+        case .start: "WIP Video"
+        case .revise: "Revisi Video"
+        }
+    }
+
+    /// Start only fills an empty status, so it never undoes a revision, approval or someone else's entry.
+    public func applies(to task: SheetTask) -> Bool {
+        guard task.statusColumn != nil else { return false }
+        switch self {
+        case .start: return task.statusVisual.isEmpty && task.phase != .approved
+        case .revise: return task.phase == .wip
+        }
+    }
+
+    /// Cell to write, looked up in freshly read tasks because rows may have moved. Nil when the status no longer needs this change.
+    public func cell(for task: SheetTask, in current: [SheetTask]) throws -> String? {
+        guard let now = current.first(where: { $0.key == task.key }) else {
+            throw TTError.invalidInput("\(task.title) tidak ditemukan lagi di tab \(task.tab).")
+        }
+        guard applies(to: now), let column = now.statusColumn else { return nil }
+        return "\(column)\(now.row)"
+    }
 }
 
 /// Data the app keeps locally for a task (never written to the sheet).

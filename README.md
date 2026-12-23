@@ -15,7 +15,7 @@ Repo ini hanya berisi aplikasinya. Akun Google, Sheet, folder, dan tugas diatur 
 - Kolom yang dikenali dari header: `Content Title`, `Link EP` (hyperlink), `VG`, `Shoot`, `Editor`, `Status Visual`, `CONTENT PROGRESS`, `DUE Date`, `UPLOAD Date`, `Platform`, `Format`.
 - Fase: **Revisi Video**, **WIP Video**, **Belum mulai**, **Belum shoot** (VG terisi nama tapi Shoot belum Done), **Approved** (`Visual Approved`, atau progress `OUTPUT DONE` / `UPLOADED` / `APPROVED`).
 - Tombol **Start** memanjang di bawah judul. Timer tidak berjalan per detik: app hanya menyimpan jam mulai, lalu jam selesai saat tugas terdeteksi Approved (atau "Tandai selesai (lokal)" dari menu **⋯** / klik kanan). Tampilan waktunya diperbarui tiap menit.
-- Satu-satunya perubahan status yang ditulis ke Sheet: **WIP Video → Revisi Video**.
+- Perubahan yang ditulis ke Sheet hanya kolom Status Visual: **Start** mengisi status kosong jadi **WIP Video**, dan tombol **Pindah ke Revisi Video** mengubah WIP jadi Revisi. Status yang sudah terisi tidak ditimpa oleh Start. Baris tugas dicari ulang sebelum menulis, jadi aman kalau urutan baris berubah.
 - Saat Revisi Video: **Draft N** dengan tombol **+** (hitungan lokal, tidak ditulis ke Sheet).
 - **Ikon Google Drive** di samping timer: abu-abu dengan **+** kalau belum ada folder output (klik → tempel link atau buat folder otomatis), berwarna kalau sudah ada (klik → buka folder). Saat Start, folder dibuat otomatis kalau folder induk untuk Sheet itu sudah diatur. Folder dengan nama sama dipakai ulang, tidak diduplikasi. App mengingat ID foldernya, jadi folder yang dipindah di Drive tetap terbuka dari tugas yang sama.
 - **Komentar Drive per draft**: membaca komentar semua file di folder output (dan satu level subfolder). Nomor draft diambil dari nama file (`Draft 2`, `v3`, `REV-4`, `D5`), lengkap dengan nama pengomentar dan waktunya.
@@ -69,7 +69,7 @@ Script ini:
 Sources/TaskTrackerCore/   logika: parsing Sheet, OAuth, API Sheets/Drive, log Obsidian, Keychain
 Sources/TaskTracker/       UI SwiftUI: menu bar, panel utama, widget, pengaturan
 Sources/TaskTrackerChecks/ smoke checks
-Resources/                 ikon app, ikon menu bar, dan versi app (2.3.2, build 13)
+Resources/                 ikon app, ikon menu bar, dan versi app (2.4.0, build 14)
 ```
 
 ## Batasan
