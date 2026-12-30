@@ -10,10 +10,7 @@ struct TaskTrackerApp: App {
         MenuBarExtra {
             MenuBarView().environment(store)
         } label: {
-            HStack(spacing: 3) {
-                Image(nsImage: MenuBarIcon.image).accessibilityLabel("Task Tracker")
-                if !store.activeTasks.isEmpty { Text("\(store.activeTasks.count)") }
-            }
+            MenuBarLabel().environment(store)
         }
         .menuBarExtraStyle(.window)
 
@@ -39,12 +36,30 @@ struct TaskTrackerApp: App {
     }
 }
 
+/// Icon and number of active tasks, with a dot while the timer of a WIP task is running.
+struct MenuBarLabel: View {
+    @Environment(TaskStore.self) private var store
+
+    var body: some View {
+        let count = store.activeTasks.count
+        let working = store.activeTasks.contains {
+            let state = store.state($0)
+            return ($0.phase == .wip || $0.phase == .staticWip) && state.startedAt != nil && state.finishedAt == nil
+        }
+        HStack(spacing: 4) {
+            Image(nsImage: MenuBarIcon.image).accessibilityLabel("Task Tracker")
+            if count > 0 { Text(working ? "● \(count)" : "\(count)").monospacedDigit() }
+        }
+    }
+}
+
 enum MenuBarIcon {
     /// Template image, so macOS tints it for light and dark menu bars. Falls back when run outside the app bundle.
     @MainActor static let image: NSImage = {
         let image = Bundle.main.image(forResource: "MenuBarIcon")
             ?? NSImage(systemSymbolName: "checklist", accessibilityDescription: nil)
             ?? NSImage()
+        image.size = NSSize(width: 16, height: 14.25)
         image.isTemplate = true
         return image
     }()

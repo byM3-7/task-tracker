@@ -55,12 +55,15 @@ public struct AppConfig: Codable, Sendable, Equatable {
 }
 
 public enum TaskPhase: String, Codable, Sendable, CaseIterable {
-    case revision, wip, todo, notShot, approved
+    case revision, wip, staticApproved, staticWip, staticRevision, todo, notShot, approved
 
     public var label: String {
         switch self {
         case .revision: "Revisi Video"
         case .wip: "WIP Video"
+        case .staticApproved: "Static Approved"
+        case .staticWip: "WIP Static"
+        case .staticRevision: "Revisi Static"
         case .todo: "Belum mulai"
         case .notShot: "Belum shoot"
         case .approved: "Approved"
@@ -71,10 +74,11 @@ public enum TaskPhase: String, Codable, Sendable, CaseIterable {
     public var order: Int {
         switch self {
         case .revision: 0
-        case .wip: 1
-        case .todo: 2
-        case .notShot: 3
-        case .approved: 4
+        case .wip, .staticApproved, .staticWip: 1
+        case .staticRevision: 2 // waiting for the AD
+        case .todo: 3
+        case .notShot: 4
+        case .approved: 5
         }
     }
 }
@@ -103,24 +107,45 @@ public struct SheetTask: Identifiable, Sendable, Hashable {
     /// Column letter of "Status Visual", for writing the status.
     public var statusColumn: String?
     public var phase: TaskPhase
+
+    /// Motion content gets a still image approved by the AD before the video starts.
+    public var isMotion: Bool { format.lowercased().contains("motion") }
+    /// The one status the app may write next, if any.
+    public var nextChange: StatusChange? { StatusChange.allCases.first { $0.applies(to: self) } }
+
+    public var startLabel: String {
+        switch nextChange {
+        case .startStatic: "Start Static"
+        case .start where phase == .staticApproved: "Start Video"
+        default: "Start"
+        }
+    }
 }
 
-/// The status changes the app may write to "Status Visual".
-public enum StatusChange: Sendable {
-    case start, revise
+/// The status changes the app may write to "Status Visual". Approvals are left to the AD.
+public enum StatusChange: Sendable, CaseIterable {
+    case startStatic, reviseStatic, start, revise
 
     public var value: String {
         switch self {
+        case .startStatic: "WIP Static"
+        case .reviseStatic: "Revisi Static"
         case .start: "WIP Video"
         case .revise: "Revisi Video"
         }
     }
 
-    /// Start only fills an empty status, so it never undoes a revision, approval or someone else's entry.
+    public var isStart: Bool { self == .start || self == .startStatic }
+
+    /// Start only fills an empty status or follows Static Approved, so it never undoes a revision, a final approval
+    /// or someone else's entry.
     public func applies(to task: SheetTask) -> Bool {
         guard task.statusColumn != nil else { return false }
+        let untouched = task.statusVisual.isEmpty && task.phase != .approved
         switch self {
-        case .start: return task.statusVisual.isEmpty && task.phase != .approved
+        case .startStatic: return untouched && task.isMotion
+        case .reviseStatic: return task.phase == .staticWip
+        case .start: return task.phase == .staticApproved || untouched && !task.isMotion
         case .revise: return task.phase == .wip
         }
     }

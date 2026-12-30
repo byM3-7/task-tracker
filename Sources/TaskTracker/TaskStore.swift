@@ -208,7 +208,7 @@ final class TaskStore {
     func start(_ task: SheetTask) {
         update(task.key) { $0.startedAt = Date(); $0.finishedAt = nil }
         Task {
-            if StatusChange.start.applies(to: task) { await changeStatus(task, .start) }
+            if let change = task.nextChange, change.isStart { await changeStatus(task, change) }
             if !state(task).hasOutput, source(for: task)?.outputParentFolderId?.isEmpty == false {
                 await createOutputFolder(task)
             }
@@ -270,7 +270,7 @@ final class TaskStore {
         comments[task.key] = nil
     }
 
-    /// Writes the status to the sheet: empty -> WIP Video, or WIP Video -> Revisi Video.
+    /// Writes the status to the sheet: empty -> WIP Video -> Revisi Video. Motion content goes through the Static steps first.
     func changeStatus(_ task: SheetTask, _ change: StatusChange) async {
         guard !busy.contains(task.key) else { return }
         busy.insert(task.key)

@@ -6,16 +6,17 @@ Repo ini hanya berisi aplikasinya. Akun Google, Sheet, folder, dan tugas diatur 
 
 ## Fitur
 
-- **Menu bar** dengan jumlah tugas aktif dan ringkasan. Klik tugas atau "Buka panel" untuk membuka panel utama; popover menu bar ikut tertutup.
-- **Timeline tugas** di panel utama, menu bar, dan widget: tiap tugas jadi clip dari tanggal due sampai upload, dengan hari ini sebagai playhead. Klik clip untuk membuka detailnya.
+- **Menu bar** dengan jumlah tugas aktif; titik `●` muncul selama timer tugas WIP berjalan. Panelnya mengelompokkan tugas jadi **Sedang berjalan**, **Belum mulai**, dan **Perlu dicek**, dengan satu tombol aksi per tugas. Aksi menunggu 4 detik dan bisa dibatalkan. Arahkan kursor ke tugas untuk link cepat, klik untuk detail. "Panel Utama" dan "Widget" membuka jendelanya; Pengaturan dan Keluar ada di ikon gerigi.
+- **Timeline tugas** di panel utama dan widget: tiap tugas jadi clip dari tanggal due sampai upload, dengan hari ini sebagai playhead. Klik clip untuk membuka detailnya.
 - **Panel utama** yang bisa diperkecil: satu tugas tampil lengkap, sisanya daftar ringkas. Plus **widget desktop** (jendela kecil, bisa digeser dari mana saja dan diset selalu di atas).
 - **Deadline relatif**: `Telat 2 hari` (merah), `Hari ini`, `Besok`, atau tanggalnya. Jumlah yang telat dan jatuh tempo hari ini tampil di bagian atas.
 - **Panduan setup** empat langkah muncul sampai akun Google, nama editor, dan Sheet siap.
 - Semua tab tugas di satu Google Sheet dibaca otomatis, termasuk tab baru. Yang dibaca: tab tampil yang punya kolom Content Title, Editor, Status Visual, dan Content Progress. Bisa juga dipilih manual. Tugas difilter berdasarkan kolom **Editor** (isi nama kamu di Pengaturan → Umum).
 - Kolom yang dikenali dari header: `Content Title`, `Link EP` (hyperlink), `VG`, `Shoot`, `Editor`, `Status Visual`, `CONTENT PROGRESS`, `DUE Date`, `UPLOAD Date`, `Platform`, `Format`.
-- Fase: **Revisi Video**, **WIP Video**, **Belum mulai**, **Belum shoot** (VG terisi nama tapi Shoot belum Done), **Approved** (`Visual Approved`, atau progress `OUTPUT DONE` / `UPLOADED` / `APPROVED`).
+- Fase: **Revisi Video**, **WIP Video**, **WIP Static**, **Revisi Static**, **Static Approved**, **Belum mulai**, **Belum shoot** (VG terisi nama tapi Shoot belum Done), **Approved** (`Visual Approved`, atau progress `OUTPUT DONE` / `UPLOADED` / `APPROVED`).
 - Tombol **Start** memanjang di bawah judul. Timer tidak berjalan per detik: app hanya menyimpan jam mulai, lalu jam selesai saat tugas terdeteksi Approved (atau "Tandai selesai (lokal)" dari menu **⋯** / klik kanan). Tampilan waktunya diperbarui tiap menit.
-- Perubahan yang ditulis ke Sheet hanya kolom Status Visual: **Start** mengisi status kosong jadi **WIP Video**, dan tombol **Pindah ke Revisi Video** mengubah WIP jadi Revisi. Status yang sudah terisi tidak ditimpa oleh Start. Baris tugas dicari ulang sebelum menulis, jadi aman kalau urutan baris berubah.
+- Perubahan yang ditulis ke Sheet hanya kolom Status Visual: **Start** mengisi status kosong jadi **WIP Video**, dan tombol **Pindah ke Revisi Video** (di menu bar: **Revisi**) mengubah WIP jadi Revisi. Status yang sudah terisi tidak ditimpa oleh Start. Baris tugas dicari ulang sebelum menulis, jadi aman kalau urutan baris berubah.
+- Konten dengan **Format** berisi `Motion` lewat tahap gambar dulu: **Start Static** (WIP Static) → **Revisi Static** → menunggu AD mengubahnya jadi **Static Approved** → **Start Video** (WIP Video). App tidak pernah menulis status Approved.
 - Saat Revisi Video: **Draft N** dengan tombol **+** (hitungan lokal, tidak ditulis ke Sheet).
 - **Ikon Google Drive** di samping timer: abu-abu dengan **+** kalau belum ada folder output (klik → tempel link atau buat folder otomatis), berwarna kalau sudah ada (klik → buka folder). Saat Start, folder dibuat otomatis kalau folder induk untuk Sheet itu sudah diatur. Folder dengan nama sama dipakai ulang, tidak diduplikasi. App mengingat ID foldernya, jadi folder yang dipindah di Drive tetap terbuka dari tugas yang sama.
 - **Komentar Drive per draft**: membaca komentar semua file di folder output (dan satu level subfolder). Nomor draft diambil dari nama file (`Draft 2`, `v3`, `REV-4`, `D5`), lengkap dengan nama pengomentar dan waktunya.
@@ -69,7 +70,7 @@ Script ini:
 Sources/TaskTrackerCore/   logika: parsing Sheet, OAuth, API Sheets/Drive, log Obsidian, Keychain
 Sources/TaskTracker/       UI SwiftUI: menu bar, panel utama, widget, pengaturan
 Sources/TaskTrackerChecks/ smoke checks
-Resources/                 ikon app, ikon menu bar, dan versi app (2.4.0, build 14)
+Resources/                 ikon app, ikon menu bar, dan versi app (2.5.0, build 15)
 ```
 
 ## Batasan

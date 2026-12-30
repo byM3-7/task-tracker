@@ -159,6 +159,9 @@ struct TaskCard: View {
                 if task.phase == .notShot {
                     Text("Menunggu shoot oleh \(task.vg)").foregroundStyle(.secondary)
                 }
+                if task.phase == .staticRevision {
+                    Text("Menunggu AD approve static").foregroundStyle(.secondary)
+                }
             }
 
             if started { WorkTime(task: task) }
@@ -187,17 +190,18 @@ struct TaskCard: View {
     }
 
     @ViewBuilder private var nextAction: some View {
+        let change = task.nextChange
         if !started && task.phase != .approved {
             Button { store.start(task) } label: {
-                Label("Start", systemImage: "play.fill").frame(maxWidth: .infinity)
+                Label(task.startLabel, systemImage: "play.fill").frame(maxWidth: .infinity)
             }
             .buttonStyle(InkButtonStyle())
-            .help(StatusChange.start.applies(to: task) ? "Mulai timer dan ubah Status Visual jadi WIP Video" : "Mulai timer")
-        } else if StatusChange.start.applies(to: task), store.state(task).finishedAt == nil {
-            // Started before, but the sheet has no status yet, for example after a failed write.
-            statusButton("Ubah ke WIP Video", .start)
-        } else if task.phase == .wip {
-            statusButton("Pindah ke Revisi Video", .revise)
+            .help(change.flatMap { $0.isStart ? "Mulai timer dan ubah Status Visual jadi \($0.value)" : nil } ?? "Mulai timer")
+        } else if let change, change.isStart {
+            // Static was approved, or the sheet has no status yet, for example after a failed write.
+            if store.state(task).finishedAt == nil { statusButton("Ubah ke \(change.value)", change) }
+        } else if let change {
+            statusButton("Pindah ke \(change.value)", change)
         }
     }
 

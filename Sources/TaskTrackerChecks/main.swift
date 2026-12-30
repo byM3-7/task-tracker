@@ -11,8 +11,9 @@ func check(_ cond: @autoclosure () -> Bool, _ name: String) {
 // Header + task parsing, using the real column layout of the content lists.
 let header = ["No", "DUE\nDate (H-7)", "UPLOAD\nDate", "Platform", "Format", "Content Title", "Pillar", "Link EP",
               "SMS", "Status Copy\n(SMS & CGH)", "VG", "Shoot", "GD", "Editor", "Status Visual\n(Editor & AD)", "CONTENT PROGRESS"]
-func row(_ title: String, ep: String? = nil, vg: String = "", shoot: String = "", editor: String, status: String = "", progress: String = "") -> [SheetCell] {
-    let texts = ["1", "Senin\n14 Desember 2026", "Kamis\n24 Desember 2026", "IG", "Video", title, "", "Link EP",
+func row(_ title: String, ep: String? = nil, vg: String = "", shoot: String = "", editor: String, status: String = "", progress: String = "",
+         format: String = "Video") -> [SheetCell] {
+    let texts = ["1", "Senin\n14 Desember 2026", "Kamis\n24 Desember 2026", "IG", format, title, "", "Link EP",
                  "Penulis", "Copy Approved", vg, shoot, "", editor, status, progress]
     return texts.enumerated().map { i, t in SheetCell(t, link: i == 7 ? ep : nil) }
 }
@@ -60,6 +61,24 @@ check(write(.start, blank, []) == "error", "missing row is an error")
 let working = parse(one("WIP Video"))[0]
 check(write(.revise, working, [working]) == "O2", "WIP moves to revision")
 check(write(.revise, working, parse(one("Visual Approved"))) == "none", "approved is not moved back to revision")
+
+// Motion content: still image first, and only the AD approves it
+func motion(_ status: String, progress: String = "") -> SheetTask {
+    parse([rows[0], row("X", editor: "Editor A", status: status, progress: progress, format: "Motion Graphic")])[0]
+}
+check(motion("").nextChange == .startStatic && motion("").startLabel == "Start Static", "motion starts with the still image")
+check(motion("WIP Static").phase == .staticWip && motion("WIP Static").nextChange == .reviseStatic, "WIP Static moves to Revisi Static")
+check(motion("Revisi Static").phase == .staticRevision && motion("Revisi Static").nextChange == nil, "Revisi Static waits for the AD")
+check(motion("Static Approved").phase == .staticApproved && motion("Static Approved").nextChange == .start, "Static Approved is not finished")
+check(motion("Static Approved").startLabel == "Start Video", "Static Approved starts the video")
+check(motion("WIP Video").nextChange == .revise && motion("Visual Approved").nextChange == nil, "motion ends like any video")
+check(motion("Static Approved", progress: "OUTPUT DONE").phase == .approved, "finished progress wins over a static status")
+check(blank.nextChange == .start && blank.startLabel == "Start", "other formats skip the still image")
+check(write(.startStatic, motion(""), [motion("")]) == "O2", "start static writes the empty status cell")
+check(write(.start, motion("Static Approved"), [motion("Static Approved")]) == "O2", "start video replaces Static Approved")
+check(write(.startStatic, motion(""), [motion("WIP Video")]) == "none", "start static leaves a filled status alone")
+check(write(.start, motion("Static Approved"), [motion("Visual Approved")]) == "none", "start video leaves a final approval alone")
+check(write(.revise, motion("WIP Static"), [motion("WIP Static")]) == "none", "a still image never becomes Revisi Video")
 
 // Automatic tab selection, using real headers of tabs that must and must not be read
 func cells(_ h: [String]) -> [[SheetCell]] { [h.map { SheetCell($0) }] }

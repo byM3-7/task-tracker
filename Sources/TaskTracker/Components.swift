@@ -31,8 +31,8 @@ enum Theme {
 extension TaskPhase {
     var color: Color {
         switch self {
-        case .revision: Theme.revision
-        case .wip: Theme.wip
+        case .revision, .staticRevision: Theme.revision
+        case .wip, .staticWip, .staticApproved: Theme.wip
         case .todo: Theme.todo
         case .notShot: Theme.notShot
         case .approved: Theme.approved
@@ -193,21 +193,6 @@ struct HoverButtonStyle: ButtonStyle {
                     in: RoundedRectangle(cornerRadius: 6)
                 )
                 .onHover { hovering.value = $0 }
-        }
-    }
-}
-
-struct RefreshButton: View {
-    @Environment(TaskStore.self) private var store
-
-    var body: some View {
-        if store.isRefreshing {
-            ProgressView().controlSize(.small).frame(width: 26, height: 24)
-                .accessibilityLabel("Memuat tugas")
-        } else {
-            IconButton(title: "Muat ulang", systemImage: "arrow.clockwise") { Task { await store.refresh() } }
-                .keyboardShortcut("r")
-                .disabled(!store.isConnected)
         }
     }
 }

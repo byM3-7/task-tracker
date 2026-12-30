@@ -59,8 +59,15 @@ public enum SheetParser {
     public static func phase(statusVisual: String, progress: String, vg: String, shoot: String) -> TaskPhase {
         let s = statusVisual.lowercased()
         let p = progress.lowercased()
-        if s.contains("approved") || ["approved", "output done", "uploaded"].contains(where: { p.contains($0) }) {
+        let still = s.contains("static")
+        if s.contains("approved") && !still || ["approved", "output done", "uploaded"].contains(where: { p.contains($0) }) {
             return .approved
+        }
+        if still {
+            // An approved still image is a step on the way: the video still has to be made.
+            if s.contains("approved") { return .staticApproved }
+            if s.contains("revisi") { return .staticRevision }
+            if s.contains("wip") { return .staticWip }
         }
         if s.contains("revisi") { return .revision }
         if s.contains("wip") { return .wip }
