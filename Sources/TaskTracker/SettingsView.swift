@@ -114,7 +114,9 @@ struct SourcesSettings: View {
                 if let err = model.error { Text(err).font(.caption).foregroundStyle(.red) }
             }
 
-            if let binding = Binding($model.draft) {
+            if let draft = model.draft {
+                // Not Binding($model.draft): it traps when a control reads it after Simpan or Batal clears the draft.
+                let binding = Binding(get: { model.draft ?? draft }, set: { if model.draft != nil { model.draft = $0 } })
                 Section("Atur: \(binding.wrappedValue.name)") {
                     TextField("Nama", text: binding.name)
                     TextField("Folder output Drive (opsional)", text: Binding(
